@@ -1,7 +1,6 @@
 ---
 name: prs-review
-description: Consolidated, multi-platform Pull Request review.
-disable-model-invocation: true
+description: Consolidated, multi-platform Pull Request review. Use only when explicitly invoked as `$prs-review`, or when delegated to by another skill (such as `jira:review`) that already holds the PR URLs and the task context. Requires both the PR links and the task context up front; never use it to answer a general question about a pull request, to summarize a diff, or without an explicit request to review a batch of PRs.
 ---
 
 # PRs Review

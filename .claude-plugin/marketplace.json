@@ -31,7 +31,7 @@
     {
       "name": "prs-review",
       "source": "./plugins/prs-review",
-      "description": "User-invoked multi-platform pull-request review."
+      "description": "Multi-platform pull-request review, invoked directly or delegated to by another skill."
     },
     {
       "name": "gm-skills",
