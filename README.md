@@ -13,6 +13,7 @@ Start with `$gm-skills:help` when you need to choose a workflow. It maps one obj
 | Plan or execute end-to-end QA | `$qa:plan`, `$qa:test` |
 | Explore one Jira task before implementation | `$jira:discovery` |
 | Triage a bounded Jira board | `$jira:triage` |
+| Review a Jira task's pull requests against the task | `$jira:review` |
 | Review remote pull requests | `$prs-review:prs-review` |
 | Prepare or finalize a GitHub release | `$release:github` |
 | Prepare or finalize a Bitbucket release | `$release:bitbucket` |

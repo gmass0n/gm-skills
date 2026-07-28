@@ -41,7 +41,7 @@
     {
       "name": "jira",
       "source": "./plugins/jira",
-      "description": "User-invoked Jira discovery and bounded board triage."
+      "description": "User-invoked Jira discovery, bounded board triage, and issue-anchored code review."
     }
   ]
 }

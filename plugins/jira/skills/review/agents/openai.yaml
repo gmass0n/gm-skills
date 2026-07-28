@@ -1,0 +1,4 @@
+interface:
+  display_name: "Jira Review"
+  short_description: "Review a Jira issue's pull requests against the issue."
+  default_prompt: "Use $jira:review to review every pull request linked to this Jira issue against its description, subtasks, and comments, then show me the draft before publishing anything."
