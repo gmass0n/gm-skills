@@ -2,6 +2,10 @@
 
 Read this when building each lens's briefing in F2. Each lens is a **fresh, blind subagent** at the **reasoning** tier, fed **only its slice** (`review.js slice --lens <dim>`), the spec requirements *only if a spec exists*, its dimension's invariants + layer-doc pointer, and its dimension's confirmed-lesson priors. **A lens returns findings as questions/hypotheses** — `{lens, file:Lline, severity-guess, claim, snippet}` — never a verdict. The verdict is F4's job.
 
+**A lens is commissioned only when `review.js lenses` gates it on**, from the *content* of the added lines rather than file paths — a file named `useFetchList.ts` that adds no network call is not a security surface, and `payments.ts` that adds a `req.body` read is one whatever it is called. The gate fails open (ambiguous signal, no diff text, unknown language → the lens runs) and every skip is printed with its reason, so a skipped lens is always visible as a decision rather than a blind spot. `--lens <a,b>` forces one back on.
+
+**A lens never explores outside the diff.** Its hypotheses are anchored to added lines and it has no `Explore` budget; only the F4 verifier may spawn a focused `Explore`, and only to confirm or refute a hypothesis already anchored to a `file:Lline`. A hypothesis with no anchor in the diff is discarded — exploration confirms findings, it never generates them.
+
 The non-obvious half of every lens is the **"What NOT to flag"** blocklist. Cloudflare credits its targeted blocklists as the single biggest false-positive reducer — more than any allowlist. A lens with only a checklist of what to find will find *plausible* things that waste the verifier and erode trust. The blocklist is what keeps each lens's output high-signal. It's a blocklist **and** an allowlist.
 
 ## Table of contents

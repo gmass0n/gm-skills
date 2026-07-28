@@ -8,6 +8,7 @@
 //
 // One file, six subcommands (see references + SKILL.md F1/F3/F4/F5/F6):
 //   resolve   <arg?>            classify the target into 5 kinds, resolve the GitFlow base, emit the manifest
+//   lenses    --manifest <json> which lenses to commission at all + why (content gating; fail-open)
 //   slice     --lens <dim>      [reads a manifest on stdin] the files/hunks of one lens's slice (path routing)
 //   extract-symbols <path|->    new/defined symbols (for the DRY lens) — `rg`-backed, stdin or a path
 //   group-findings  [<json>]    group findings by file for the per-file verification batch (F4)
@@ -98,6 +99,130 @@ const LENS_ROUTES = {
   correctness: (f) => /\.(ts|tsx|js|jsx|py|go|rb|java|kt|rs|php|cs)$/i.test(f), // anything with logic
   spec: (f) => true, // REQ-by-REQ over the whole target (only active when a spec exists)
 };
+
+// --- lens GATING (which lenses run at all) vs lens ROUTING (which files each one sees) ---------------
+// LENS_ROUTES above answers "given that this lens runs, what does it read?". The gates below answer the
+// prior question: "does commissioning this lens buy anything?". Path routing alone over-fires badly —
+// `security` matches any file named *fetch*, `performance` matches every file in the `ui` layer — so a
+// pure-JSX diff pays for four reasoning-tier subagents that have nothing to find. A lens with no real
+// surface does not return "nothing"; it returns plausible noise, which then costs a verifier too.
+//
+// The gates read the ADDED LINES of the diff, not the path. That is the whole point: `useFetchList.ts`
+// with no network call in the diff is not a security surface, and `payments.ts` that adds a `req.body`
+// read is one regardless of how the file is named.
+//
+// FAIL-OPEN by contract: every ambiguous signal fires the lens. Missing diff text, unparseable target,
+// unknown language → all gates open. Skipping a lens is only ever done on positive evidence of absence,
+// and every skip is reported with its reason (see cmdLenses) so the decision is auditable, never silent.
+const GATE_SIGNALS = {
+  // security: an auth/secret surface, a dangerous sink, externally-controlled input, or a supply-chain
+  // /IaC change. Content-matched, because the path lies in both directions.
+  security: [
+    [/\b(password|passwd|secret|api[_-]?key|token|jwt|bearer|credential|private[_-]?key)\b/i, 'secret/credential token'],
+    [/\b(session|cookie|authoriz|authent|permission|\brole\b|isAdmin|acl|scope)\b/i, 'auth/authz surface'],
+    [/\b(crypto|createHash|createHmac|randomBytes|Math\.random|bcrypt|md5|sha1)\b/i, 'crypto usage'],
+    [/(\.query\(|\.raw\(|\bexec\(|\beval\(|innerHTML|dangerouslySetInnerHTML|child_process|os\.system|subprocess\.|pickle\.loads|new Function)/, 'dangerous sink'],
+    [/(req\.(body|query|params|headers)|request\.(form|args|json)|searchParams|process\.env|@RequestParam|@PathVariable)/, 'external input'],
+  ],
+  // performance: only where the input can actually scale — a call inside an iteration, a query, or a
+  // React recompute hook. "Could be faster" without scale is the lens's documented highest-FP mode.
+  performance: [
+    [/\b(for|while|forEach|\.map\(|\.filter\(|\.reduce\(|for\s+\w+\s+in\b)/, 'iteration'],
+    [/\b(findOne|findMany|findAll|SELECT\s|INSERT\s|UPDATE\s|\.query\(|fetch\(|axios\.|await\s+\w+\.(get|post|put|delete))/i, 'query/IO call'],
+    [/\b(useEffect|useMemo|useCallback|React\.memo|memo\()/, 'render recompute hook'],
+  ],
+  // architecture: topology only. A bugfix inside existing files changes no topology; a new file, a new
+  // import, or a new dependency does. (New/renamed files are detected structurally, not by regex.)
+  architecture: [
+    [/^\s*(import\s|from\s+['"]|require\(|use\s+\w+::|package\s)/m, 'import/module wiring'],
+    [/\b(class|interface|abstract|implements|extends|@Injectable|@Module|@Component)\b/, 'type/module declaration'],
+  ],
+};
+
+// Regulated-domain research gate (Gate B). Research is the highest-hallucination surface in a review:
+// a model "remembers" a tax rule and states it with authority. So it only arms when the ADDED lines name
+// a regulated domain explicitly, and the skill then forbids any research-derived BLOCKER without a cited
+// official-source URL (SKILL.md F2). Absent the trigger, no research subagent is spawned at all.
+const RESEARCH_SIGNALS = [
+  [/\b(nfe|nfce|nfse|sefaz|cfop|ncm|cst|csosn|icms|ipi|pis|cofins|danfe|sped)\b/i, 'fiscal/SEFAZ'],
+  [/\b(pix|endtoendid|e2eid|bacen|bcb|spb|boleto|febraban|cnab|ted\b|doc\b)\b/i, 'payments/BCB'],
+  [/\b(lgpd|gdpr|hipaa|pci[_-]?dss|anonimiza|pseudonimiza)\b/i, 'privacy/compliance'],
+  [/\b(iso[_-]?\d{4,5}|rfc[_-]?\d{3,5}|oauth2?|openid|saml|webauthn)\b/i, 'standard/spec'],
+];
+
+// Extension → "this file carries logic". Drives the correctness gate (the one lens that never starves).
+const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rb|java|kt|kts|rs|php|cs|swift|m|mm|scala|dart)$/i;
+
+// Concatenate every added line of a parsed diff into one searchable blob per file, plus a global blob.
+// ponytail: a blob, not an AST. The gates ask "does this token appear in what was added?", which is a
+// substring question. Parsing 8 languages to answer it would cost more than the subagent it saves.
+function addedTextOf(parsedFiles) {
+  const perFile = new Map();
+  const all = [];
+  for (const pf of parsedFiles) {
+    const text = pf.hunks.flatMap((h) => h.added.map((a) => a.text)).join('\n');
+    perFile.set(pf.file, text);
+    all.push(text);
+  }
+  return { perFile, all: all.join('\n') };
+}
+
+// Decide which lenses to commission. Returns a decision + human-readable reason per lens, because an
+// undeclared skip is indistinguishable from a blind spot — the report prints these verbatim.
+function decideLenses(manifest, opts = {}) {
+  const files = (manifest.files || []).map((f) => f.file);
+  const codeFiles = files.filter((f) => CODE_EXT.test(f));
+  const forced = new Set(opts.force || []);
+  const out = {};
+
+  // No diff text (paste, path/repo target, or a diff we could not read) → fail open, run everything.
+  const blind = !opts.addedText;
+  const globalText = opts.addedText ? opts.addedText.all : '';
+
+  const on = (lens, reason) => { out[lens] = { on: true, reason }; };
+  const off = (lens, reason) => { out[lens] = { on: false, reason }; };
+
+  // correctness — never gated off while any code file is in scope.
+  if (codeFiles.length) on('correctness', `${codeFiles.length} code file(s) in scope`);
+  else off('correctness', 'no code files in scope (docs/config only)');
+
+  for (const lens of ['security', 'performance', 'architecture']) {
+    if (blind) { on(lens, 'fail-open: no diff text available for gating'); continue; }
+    if (!codeFiles.length && lens !== 'architecture') { off(lens, 'no code files in scope'); continue; }
+    const hit = GATE_SIGNALS[lens].find(([re]) => re.test(globalText));
+    if (hit) { on(lens, `signal: ${hit[1]}`); continue; }
+    // architecture also fires on topology change even with no matching token in the added lines.
+    if (lens === 'architecture' && (opts.newFiles || []).length) {
+      on(lens, `topology: ${opts.newFiles.length} new/renamed file(s)`);
+      continue;
+    }
+    if (lens === 'security' && (opts.depsTouched || []).length) {
+      on(lens, `supply chain: ${opts.depsTouched.join(', ')}`);
+      continue;
+    }
+    off(lens, 'no signal in added lines');
+  }
+
+  // spec — owned by the skill (needs docs/specs/<feature>); the script only reports the default.
+  if (opts.spec) on('spec', 'spec provided');
+  else off('spec', 'no spec for this target — spec lens disabled');
+
+  // research (Gate B) — not a lens, a conditional subagent. Same reporting contract.
+  const research = blind
+    ? { on: false, reason: 'no diff text — research stays off (it needs an explicit domain token)' }
+    : (() => {
+        const hit = RESEARCH_SIGNALS.find(([re]) => re.test(globalText));
+        return hit
+          ? { on: true, reason: `regulated domain: ${hit[1]}` }
+          : { on: false, reason: 'no regulated-domain identifier in added lines' };
+      })();
+
+  // --lens X forces a lens on; an explicit override always beats a gate and says so.
+  for (const lens of forced) {
+    if (out[lens]) out[lens] = { on: true, reason: 'forced by --lens' };
+  }
+  return { lenses: out, research };
+}
 
 // --- diff parsing: a unified diff → [{file, hunks:[{header, added:[{line,text}]}]}] ------------------
 // We only need ADDED lines with their NEW-file line numbers (a review of a diff is a review of additions;
@@ -284,6 +409,56 @@ function cmdSlice(manifest, lens) {
   if (!route) throw new Error(`unknown lens "${lens}" — one of: ${Object.keys(LENS_ROUTES).join(', ')}`);
   const files = (manifest.files || []).filter((f) => route(f.file));
   return { ok: true, lens, count: files.length, files };
+}
+
+// --- lenses: which lenses to commission for this target (the gate, not the slice) -------------------
+// Reads the manifest on stdin (same contract as `slice`) and fetches the diff text itself, so `resolve`
+// stays untouched and the extra `git diff` is only paid when routing is actually asked for.
+function cmdLenses(manifest, cwd, opts = {}) {
+  const range = manifest.range || [];
+  let addedText = null;
+  let newFiles = [];
+
+  // Only diff-shaped targets have "added lines". path/repo/paste have no base to diff against, so they
+  // stay blind and every gate fails open — by design, not by omission.
+  if (range.length || manifest.target === 'diff') {
+    const r = git(['diff', '--unified=0', '--no-color', ...range], cwd);
+    if (r.ok && r.out.trim()) {
+      const parsed = parseUnifiedDiff(r.out);
+      addedText = addedTextOf(parsed);
+      // A new file shows as an added-line count equal to the file's whole length; the cheap structural
+      // signal is git's own status letter.
+      const st = git(['diff', '--name-status', ...range], cwd);
+      newFiles = st.out.split('\n')
+        .map((ln) => ln.match(/^([ARC])\d*\t(.+)$/))
+        .filter(Boolean)
+        .map((m) => m[2].split('\t').pop());
+    }
+  }
+
+  const depsTouched = (manifest.files || [])
+    .map((f) => f.file)
+    .filter((f) => /(package\.json|requirements\.txt|Pipfile|pyproject\.toml|go\.mod|Gemfile|build\.gradle(\.kts)?|pom\.xml|Cargo\.toml|composer\.json)$/.test(f));
+
+  const forced = opts.lens
+    ? String(opts.lens).split(',').map((s) => s.trim()).filter(Boolean)
+    : [];
+  for (const l of forced) {
+    if (!LENS_ROUTES[l]) throw new Error(`unknown lens "${l}" — one of: ${Object.keys(LENS_ROUTES).join(', ')}`);
+  }
+
+  const decided = decideLenses(manifest, { addedText, newFiles, depsTouched, spec: !!opts.spec, force: forced });
+  const commissioned = Object.entries(decided.lenses).filter(([, v]) => v.on).map(([k]) => k);
+  const skipped = Object.entries(decided.lenses).filter(([, v]) => !v.on).map(([k]) => k);
+  return {
+    ok: true,
+    target: manifest.target || null,
+    gated_on: addedText ? 'added-lines' : 'fail-open (no diff text)',
+    commissioned,
+    skipped,
+    lenses: decided.lenses,
+    research: decided.research,
+  };
 }
 
 // --- extract-symbols: new/defined symbols for the DRY lens (the "extract" half, rg-backed) ----------
@@ -513,6 +688,43 @@ function selftest() {
   assert.strictEqual(pres.target, 'path', 'a path arg → path target');
   assert.ok(pres.files.some((f) => f.file === 'a.ts'), 'path target lists the file');
 
+  // --- lens gating (the part that decides whether a subagent is spawned at all) ---------------------
+  // The diff above adds `export const b = 2;` — no sink, no iteration, no auth token.
+  const gInert = cmdLenses(res, repo);
+  assert.strictEqual(gInert.gated_on, 'added-lines', 'a diff target gates on real added lines');
+  assert.ok(gInert.commissioned.includes('correctness'), 'correctness always runs while code is in scope');
+  assert.ok(gInert.skipped.includes('security'), 'an inert const does not buy a security lens');
+  assert.ok(gInert.skipped.includes('performance'), 'no iteration/query → no performance lens');
+  assert.strictEqual(gInert.research.on, false, 'no regulated-domain token → research stays off');
+  assert.ok(/no signal/.test(gInert.lenses.security.reason), 'every skip carries its reason');
+
+  // a real security surface: external input reaching a raw query, in a file named nothing special
+  G('checkout', '-q', '-b', 'feature/sec');
+  fs.writeFileSync(path.join(repo, 'a.ts'), 'export const a = 1;\nexport const h = (req) => db.query(`x ${req.body.id}`);\n');
+  G('add', '-A'); G('commit', '-qm', 'sec');
+  const gSec = cmdLenses(cmdResolve('', repo), repo);
+  assert.ok(gSec.commissioned.includes('security'), 'content signal fires security regardless of filename');
+
+  // Gate B: research only arms on an explicit regulated-domain identifier
+  G('checkout', '-q', '-b', 'feature/fiscal');
+  fs.writeFileSync(path.join(repo, 'a.ts'), 'export const a = 1;\nexport const cfop = calcICMS(nota);\n');
+  G('add', '-A'); G('commit', '-qm', 'fiscal');
+  const gFiscal = cmdLenses(cmdResolve('', repo), repo);
+  assert.strictEqual(gFiscal.research.on, true, 'a fiscal identifier arms the research subagent');
+
+  // fail-open: a target with no diff text must commission everything, never silently skip
+  const gBlind = cmdLenses(pres, repo);
+  assert.ok(/fail-open/.test(gBlind.gated_on), 'a path target has no added-line text');
+  for (const l of ['security', 'performance', 'architecture']) {
+    assert.strictEqual(gBlind.lenses[l].on, true, `${l} fails open when the target cannot be gated`);
+  }
+
+  // --lens forces a gated-off lens back on, and says so
+  const gForced = cmdLenses(res, repo, { lens: 'security' });
+  assert.strictEqual(gForced.lenses.security.on, true, '--lens security overrides the gate');
+  assert.ok(/forced/.test(gForced.lenses.security.reason), 'an override is reported as an override');
+  assert.throws(() => cmdLenses(res, repo, { lens: 'bogus' }), /unknown lens/, 'unknown forced lens refused');
+
   fs.rmSync(tmpdir, { recursive: true, force: true });
   fs.rmSync(repo, { recursive: true, force: true });
   console.log('review.js --selftest: OK');
@@ -530,6 +742,11 @@ function main() {
       case 'resolve':
         result = cmdResolve(args._[1] !== undefined ? args._[1] : (args.staged ? '--staged' : args.working ? '--working' : args.all ? '--all' : args.paste ? '--paste' : ''), cwd);
         break;
+      case 'lenses': {
+        const manifest = readJsonArg(args.manifest);
+        result = cmdLenses(manifest, cwd, { lens: args.lens, spec: args.spec });
+        break;
+      }
       case 'slice': {
         const manifest = readJsonArg(args.manifest);
         result = cmdSlice(manifest, args.lens && args.lens !== true ? args.lens : '');
@@ -540,7 +757,7 @@ function main() {
       case 'tally': result = cmdTally(args._[1]); break;
       case 'testcount': result = cmdTestcount(args._[1], args._[2], cwd); break;
       default:
-        console.error('usage: review.js <resolve|slice|extract-symbols|group-findings|tally|testcount|--selftest> [flags] (see header)');
+        console.error('usage: review.js <resolve|lenses|slice|extract-symbols|group-findings|tally|testcount|--selftest> [flags] (see header)');
         process.exit(2);
     }
   } catch (err) {
