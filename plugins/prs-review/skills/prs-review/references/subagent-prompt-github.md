@@ -22,13 +22,16 @@ Code review de um Pull Request do **GitHub**.
 2. **Carregue a doutrina de review da `sdd:review`** (uma leitura por arquivo) e siga-a — não invente o motor:
    - `<sdd-review>/references/review-lenses.md` — as 5 lentes + as blocklists "What NOT to flag".
    - `<sdd-review>/references/verification-discipline.md` — a verificação adversarial (F4).
-   - Resolva `<sdd-review>` procurando nos dois caches:
+   - Resolva `<sdd-review>` procurando no **marketplace e nos caches**:
+     `~/.claude/plugins/marketplaces/*/plugins/sdd/skills/review/`,
      `~/.claude/plugins/cache/gm-skills/sdd/*/skills/review/` e
-     `~/.codex/plugins/cache/gm-skills/sdd/*/skills/review/`. Escolha a **maior versão semver compatível** — a que contém os dois arquivos acima — sem hardcode. Sem versão compatível → avise numa linha e siga com a doutrina mínima (lentes informais + tentar refutar cada achado contra o código real).
+     `~/.codex/plugins/cache/gm-skills/sdd/*/skills/review/`. Escolha a **maior versão semver compatível** — a que contém os dois arquivos acima — sem hardcode. **Sem versão compatível → pare e retorne `🚫 doutrina sdd:review não encontrada` como blocker.** Um review rodado com doutrina improvisada é indistinguível de um real na saída; nunca degrade em silêncio.
 
-3. **Lentes (hipóteses):** aplique as 5 lentes ao diff. Cada achado é hipótese ancorada no lado `+` (linha real do arquivo). Respeite as blocklists. Gere liberalmente.
+3. **Lentes (hipóteses):** aplique ao diff **apenas as lentes que ele justifica**, decidindo pelo conteúdo das linhas adicionadas, não pelo nome do arquivo. Pule uma lente só com evidência positiva de que a superfície não existe (sem sink/entrada externa/segredo → sem security; sem iteração/query/hook de recompute → sem performance; sem arquivo novo/import novo → sem architecture). Em caso de dúvida, **rode a lente** (fail-open). **Nomeie no retorno cada lente pulada e o motivo.** Cada achado é hipótese ancorada no lado `+` (linha real do arquivo); a lente **não explora fora do diff**. Respeite as blocklists.
 
-4. **Verificação adversarial (F4):** tente **refutar** cada hipótese ("por que NÃO é bug?") contra o código real. Para callers/contratos fora do diff, **spawne sub-subagentes explorer focados** (perguntas específicas, não o repo inteiro); use `mcp__github__get_file_contents` para ler arquivos no branch do PR. Sem ferramenta de subagente → buscas pontuais inline. Aplique os FP traps da doutrina. Veredictos: **confirmed** → blocker (voto-duplo: 2ª verificação confirma o mesmo `arquivo:Llinha`, senão rebaixa) ou warning; **partial** (código inalcançável) → warning + "confirmar:"; **refuted** → descartado; **question** (intenção do autor / regra de negócio) → guardado, fora do retorno final.
+   **Domínio regulado:** se as linhas adicionadas citarem fiscal/SEFAZ, PIX/BCB, privacidade ou norma publicada, spawne **um** subagente de pesquisa para o tema. Achado vindo de pesquisa só é **blocker com URL de fonte oficial citada**; sem URL, vira pergunta ao autor. Memória do modelo não é fonte.
+
+4. **Verificação adversarial (F4):** tente **refutar** cada hipótese ("por que NÃO é bug?") contra o código real. Para callers/contratos fora do diff, **spawne sub-subagentes explorer focados** (perguntas específicas, não o repo inteiro) — apenas para **confirmar ou refutar hipótese já ancorada** num `arquivo:Llinha` do diff, nunca para procurar achados novos; use `mcp__github__get_file_contents` para ler arquivos no branch do PR. Sem ferramenta de subagente → buscas pontuais inline. Aplique os FP traps da doutrina. Veredictos: **confirmed** → blocker (voto-duplo: 2ª verificação confirma o mesmo `arquivo:Llinha`, senão rebaixa) ou warning; **partial** (código inalcançável) → warning + "confirmar:"; **refuted** → descartado; **question** (intenção do autor / regra de negócio) → guardado, fora do retorno final.
 
 ## Notas específicas de GitHub
 

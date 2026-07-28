@@ -28,7 +28,8 @@ generated: <date>
 
 🟢 REVIEW APROVADO   |   🔴 REVIEW REJEITADO
 Scope: <target + base/path> · Blockers: N · Warnings: M · Nits: K<· 🟣 Pre-existing: P, only on a diff target>
-Gates: test <pass|fail|skipped> · typecheck <…> · lint <…> · test-count <Δ or n/a> · invariants <ok|N violations> · sensor <killed N | skip: no risk files | off: no scoped run>
+Gates: test <pass|fail|skipped> · typecheck <…> · lint <…> · test-count <Δ or n/a> · invariants <ok|N violations> · sensor <killed N | skip: no risk files | off: no scoped run> · semgrep <N findings | skipped: not installed>
+Lenses: <commissioned, comma-separated> · skipped: <lens (reason), …  |  none> <· research: <domain> | omit when off>
 
 ## 🔴 Blockers
 <only confirmed blockers — each cleared F4's 2-vote. This section is what makes the verdict 🔴.>
@@ -75,7 +76,8 @@ Gates: test <pass|fail|skipped> · typecheck <…> · lint <…> · test-count <
 
 ## Filling rules
 - **The status line is the verdict.** `🔴 REVIEW REJEITADO` iff there is ≥1 confirmed blocker; otherwise `🟢 REVIEW APROVADO`. **Bias-to-approve:** a warning/nit **never** makes it 🔴. This is the single rule the whole skill bends toward.
-- **Omit empty sections entirely** (title included). A clean review is a status line + `Gates:` + maybe Praise — not a wall of empty headers.
+- **Omit empty sections entirely** (title included). A clean review is a status line + `Gates:` + `Lenses:` + maybe Praise — not a wall of empty headers.
+- **`Lenses:` is never omitted**, including when nothing was skipped (`skipped: none`). It is copied from `review.js lenses`, reason text included. A lens that did not run is a declared limit of this review; dropping the line turns that limit into an invisible blind spot, which is the one failure a reader cannot catch.
 - **Counts come from `review.js tally`**, not a hand count — and the **trailer is the last line**, the exact output of `tally` (CI reads it; it must match the section counts). The gate is the hard stop; the trailer is the neutral-by-default count CI consumes.
 - **The base is always declared** in `scope:` for a diff target (`merge-base <sha>`) — a review of "the diff" is meaningless without saying against what.
 - **🟣 Pre-existing exists ONLY on a diff/commit/range target.** On a file/dir/repo-audit/paste target the whole target is in scope — there is no "pre-existing", so the section and the trailer's `pre_existing` stay at 0 and the section is omitted.
