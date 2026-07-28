@@ -7,7 +7,12 @@ O `.txt` segue exatamente esta ordem. Omita por inteiro `🔴 BLOCKERS`,
 2. Uma linha em branco e a lista numerada dos PRs:
    `<n>. <url-original> - <N> commit(s) - <autor> - <🔴 REJEITADO | 🟢 APROVADO>`.
    Use `commit` quando `N == 1`; caso contrário, `commits`.
-3. As seções existentes, nesta ordem: `🔴 BLOCKERS`, `🟡 WARNINGS`,
+3. Uma linha `Lentes:` — as comissionadas e, após `puladas:`, cada lente pulada
+   com o motivo entre parênteses (ou `puladas: nenhuma`). **Esta linha nunca é
+   omitida**, nem quando nada foi pulado: uma lente que não rodou é um limite
+   declarado deste review, e apagar a linha transforma esse limite num ponto
+   cego que o leitor não tem como perceber.
+4. As seções existentes, nesta ordem: `🔴 BLOCKERS`, `🟡 WARNINGS`,
    `✅ PRAISE`.
 
 Não use tabelas, alinhamento por espaços, resumo ou recomendação. Cada achado
@@ -28,3 +33,9 @@ Warning: `` `arquivo:Llinha`: <problema>. <fix>.``
 
 Praise: só um ponto positivo comprovável do diff; não invente. Nits nunca são
 incluídos.
+
+Achado derivado de pesquisa (domínio regulado) cita a URL da fonte oficial na
+própria linha; sem URL ele não é blocker — vira pergunta ao autor.
+
+Com `--mode=inline` nenhum arquivo é escrito: este mesmo corpo, na mesma ordem,
+é retornado como resposta.
