@@ -1,6 +1,6 @@
 {
   "name": "jira",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Jira discovery, triage, and review workflows: interview and publish an evidence-backed backlog item, triage a bounded board into reviewed Bitbucket pull requests, or review all pull requests linked to a Jira issue against that issue.",
   "author": {
     "name": "Gabriel Masson"
