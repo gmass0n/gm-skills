@@ -1,7 +1,7 @@
 {
   "name": "jira",
   "description": "Jira discovery, bounded board triage, and issue-anchored code review. Use $jira:discovery to interview the user, investigate evidence, and publish a value-oriented Jira backlog item when Jira MCP writes are available, or accept a local fallback; use $jira:triage for the approval-gated Bitbucket workflow; use $jira:review to review every pull request linked to an issue against that issue.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Gabriel Masson"
   }

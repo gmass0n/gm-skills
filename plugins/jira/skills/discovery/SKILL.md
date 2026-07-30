@@ -83,12 +83,19 @@ After the interview, inspect the target board before technical investigation.
    metadata query to the known project key — an unscoped project listing can
    exceed the tool result limit. Inspect a small number of recent comparable
    issues only when it helps explain a required field or convention.
-3. Validate only the operation that will occur: `create` for a new issue or
+3. When a parent epic (or a clear sibling group) is known, fetch its existing
+   children and check whether they share a recognizable description structure
+   — section headers, ordering, a title-prefix convention like `[v1 - NFC-e]`.
+   When they do, mirror that structure in the draft instead of defaulting to
+   the generic template; note the deviation in the draft summary. Fall back to
+   [the output template](references/output-template.txt) only when no sibling
+   convention exists.
+4. Validate only the operation that will occur: `create` for a new issue or
    `update` for the supplied issue. Do not require update permission to create,
    nor create permission to edit.
-4. If a required field has no user-confirmed value, ask one question. Never
+5. If a required field has no user-confirmed value, ask one question. Never
    invent a product, component, sprint, parent, assignee, priority, or status.
-5. A workflow validator can require a field that the create metadata omits —
+6. A workflow validator can require a field that the create metadata omits —
    it only surfaces as a create-time rejection naming the field. Recover by
    reading recent issues of the same project and type: when they all carry one
    value for that field, use it and name the field and value in the draft
@@ -124,6 +131,17 @@ the draft must make the **why**, **who**, **what outcome**, **scope**, and
 Present a concise draft summary: operation, project, issue type, required
 board fields, title, and any unresolved risk. Ask for one final confirmation.
 Do not write locally or to Jira until it is received.
+
+Confirmation is scoped to the exact shape presented, not a standing approval.
+Any of the following invalidates a prior confirmation and requires a fresh
+summary plus a new explicit confirmation before the next write call: splitting
+one issue into multiple, merging issues, changing the parent/epic or issue
+type, or materially rewriting the description structure. A request that only
+adds detail to an already-confirmed shape (e.g. shortening the title) may
+reuse the existing confirmation, but still show the updated text first if the
+change is more than cosmetic. Never treat a mid-draft instruction ("split this
+into two", "make it a Bug instead") as itself the confirmation to publish —
+it changes the draft; publishing still needs its own "yes."
 
 ## 6. Publish and verify
 
