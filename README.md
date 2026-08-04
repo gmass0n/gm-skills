@@ -18,6 +18,7 @@ Start with `$gm-skills:help` when you need to choose a workflow. It maps one obj
 | Prepare or finalize a GitHub release | `$release:github` |
 | Prepare or finalize a Bitbucket release | `$release:bitbucket` |
 | Write a status update | `$status-report:status-report` |
+| Plan or build a designed product document (web artifact/PDF) | `$doc-artifact:plan`, `$doc-artifact:build` |
 
 Each skill keeps its own prerequisites, artifacts, guardrails, and completion checks. When one workflow phase finishes, invoke its next phase yourself; for example, after an approved specification run `$sdd:plan`, then `$sdd:implement` only after the plan is approved.
 
@@ -34,6 +35,7 @@ Each skill keeps its own prerequisites, artifacts, guardrails, and completion ch
 /plugin install jira@gm-skills
 /plugin install prs-review@gm-skills
 /plugin install release@gm-skills
+/plugin install doc-artifact@gm-skills
 ```
 
 ### OpenAI Codex
@@ -57,5 +59,6 @@ gm-skills/
     ├── status-report/
     ├── jira/            # discovery and bounded board triage
     ├── prs-review/
-    └── release/          # GitHub and Bitbucket
+    ├── release/          # GitHub and Bitbucket
+    └── doc-artifact/     # plan, build
 ```

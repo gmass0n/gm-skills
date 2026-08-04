@@ -1,0 +1,21 @@
+{
+  "name": "doc-artifact",
+  "version": "0.1.0",
+  "description": "Interview-driven generation of a polished product document — web artifact and/or paginated PDF — grounded in real content, an optional factual audit against source, and researched or user-supplied design references. doc-artifact:plan interviews you one question at a time and writes a self-contained docs/doc-artifact/<target>/plan.md; doc-artifact:build executes that plan into a published artifact and/or PDF.",
+  "author": "Gabriel Masson",
+  "repository": "https://github.com/gmass0n/gm-skills",
+  "license": "MIT",
+  "keywords": [
+    "documentation",
+    "artifact",
+    "pdf",
+    "design",
+    "product-guide"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Doc Artifact",
+    "shortDescription": "Interview-driven product document generation as a web artifact and/or paginated PDF.",
+    "category": "Productivity"
+  }
+}

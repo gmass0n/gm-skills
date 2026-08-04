@@ -1,0 +1,8 @@
+{
+  "name": "doc-artifact",
+  "description": "Interview-driven generation of a polished product document — web artifact and/or paginated PDF — grounded in real content, an optional factual audit against source, and researched or user-supplied design references. doc-artifact:plan interviews you one question at a time and writes a self-contained docs/doc-artifact/<target>/plan.md; doc-artifact:build executes that plan into a published artifact and/or PDF.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Gabriel Masson"
+  }
+}
