@@ -28,6 +28,8 @@ and one short scope sentence. Do not run another skill or start work.
 | Prepare or finalize a GitHub release | `$release:github` |
 | Prepare or finalize a Bitbucket release | `$release:bitbucket` |
 | Produce a status update | `$status-report:status-report` |
+| Plan a designed product document (web artifact/PDF) | `$doc-artifact:plan` |
+| Build a planned product document | `$doc-artifact:build` |
 
 Complete when the user has one explicit command to invoke. If there is more than
 one goal, ask them to choose the first.
