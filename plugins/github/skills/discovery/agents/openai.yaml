@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub Discovery"
+  short_description: "Interview, understand the repository, and publish a GitHub issue."
+  default_prompt: "Use $github:discovery to interview me first, inspect the target repository and evidence, then create a new issue or update the exact issue I name."

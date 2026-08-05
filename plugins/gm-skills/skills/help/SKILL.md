@@ -24,6 +24,8 @@ and one short scope sentence. Do not run another skill or start work.
 | Explore one Jira task before implementation | `$jira:discovery` |
 | Triage a bounded Jira board | `$jira:triage` |
 | Review a Jira task's pull requests against the task | `$jira:review` |
+| Explore one GitHub issue before implementation | `$github:discovery` |
+| Review a GitHub issue's pull requests against the issue | `$github:review` |
 | Review one or more remote PRs | `$prs-review:prs-review` |
 | Prepare or finalize a GitHub release | `$release:github` |
 | Prepare or finalize a Bitbucket release | `$release:bitbucket` |

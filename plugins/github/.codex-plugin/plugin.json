@@ -1,0 +1,29 @@
+{
+  "name": "github",
+  "version": "0.1.0",
+  "description": "GitHub Issues discovery and review workflows: interview and publish an evidence-backed GitHub issue using native issue types or repository label/template conventions, or review all pull requests linked to a GitHub issue against that issue.",
+  "author": {
+    "name": "Gabriel Masson"
+  },
+  "repository": "https://github.com/gmass0n/gm-skills",
+  "license": "MIT",
+  "keywords": [
+    "github",
+    "issues",
+    "discovery",
+    "review",
+    "code-review",
+    "requirements",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "GitHub",
+    "shortDescription": "Interview, discover, or review GitHub issue work.",
+    "longDescription": "Interviews the user, optionally investigates repositories, and publishes one GitHub issue using the repository's own issue types, labels, and templates; or reviews every pull request linked to an issue against that issue.",
+    "developerName": "Gabriel Masson",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Use $github:discovery to interview me, investigate this GitHub issue, and publish its implementation brief."
+  }
+}

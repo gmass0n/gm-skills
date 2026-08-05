@@ -1,0 +1,8 @@
+{
+  "name": "github",
+  "description": "GitHub Issues discovery and issue-anchored code review. Use $github:discovery to interview the user, investigate evidence, and publish a value-oriented GitHub issue when the GitHub MCP is available, or accept a local fallback; use $github:review to review every pull request linked to an issue against that issue.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Gabriel Masson"
+  }
+}
