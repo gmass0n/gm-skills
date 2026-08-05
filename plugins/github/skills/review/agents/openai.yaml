@@ -1,0 +1,4 @@
+interface:
+  display_name: "GitHub Review"
+  short_description: "Review a GitHub issue's pull requests against the issue."
+  default_prompt: "Use $github:review to review every pull request linked to this GitHub issue against its body, sub-issues, and comments, then show me the draft before publishing anything."

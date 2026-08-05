@@ -44,6 +44,11 @@
       "description": "User-invoked Jira discovery, bounded board triage, and issue-anchored code review."
     },
     {
+      "name": "github",
+      "source": "./plugins/github",
+      "description": "User-invoked GitHub Issues discovery and issue-anchored code review."
+    },
+    {
       "name": "doc-artifact",
       "source": "./plugins/doc-artifact",
       "description": "User-invoked interview-driven generation of a designed product document as a web artifact and/or paginated PDF."

@@ -14,6 +14,8 @@ Start with `$gm-skills:help` when you need to choose a workflow. It maps one obj
 | Explore one Jira task before implementation | `$jira:discovery` |
 | Triage a bounded Jira board | `$jira:triage` |
 | Review a Jira task's pull requests against the task | `$jira:review` |
+| Explore one GitHub issue before implementation | `$github:discovery` |
+| Review a GitHub issue's pull requests against the issue | `$github:review` |
 | Review remote pull requests | `$prs-review:prs-review` |
 | Prepare or finalize a GitHub release | `$release:github` |
 | Prepare or finalize a Bitbucket release | `$release:bitbucket` |
@@ -33,6 +35,7 @@ Each skill keeps its own prerequisites, artifacts, guardrails, and completion ch
 /plugin install qa@gm-skills
 /plugin install status-report@gm-skills
 /plugin install jira@gm-skills
+/plugin install github@gm-skills
 /plugin install prs-review@gm-skills
 /plugin install release@gm-skills
 /plugin install doc-artifact@gm-skills
@@ -58,6 +61,7 @@ gm-skills/
     ├── qa/              # plan, test
     ├── status-report/
     ├── jira/            # discovery and bounded board triage
+    ├── github/           # discovery and issue-anchored review
     ├── prs-review/
     ├── release/          # GitHub and Bitbucket
     └── doc-artifact/     # plan, build
