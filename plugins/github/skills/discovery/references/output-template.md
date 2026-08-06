@@ -1,4 +1,6 @@
-Title: Short, outcome-oriented title
+Title: Short, outcome-oriented title. No redundant qualifiers — do not
+restate the repo/component name, issue type, or status when they're already
+implied by context or captured in a field.
 
 **Problem / opportunity**
 - What happens today, who is affected, and why this matters now.

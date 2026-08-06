@@ -92,15 +92,21 @@ investigation.
    means the organization has native issue types enabled — use the `type`
    parameter of `issue_write`. An empty result means the repository has no
    native types; fall back to labels.
-3. Call `list_issue_fields(owner, repo)` for any required custom fields.
+3. For a new issue, before drafting, run one bounded `search_issues`
+   (`repo:owner/repo is:issue <key terms>`) for a plausible duplicate already
+   covering the same request. A close match found only by title/topic
+   similarity is not authorization to reuse it — surface it and ask whether
+   to update that issue instead of creating a new one. Never decide silently
+   either way.
+4. Call `list_issue_fields(owner, repo)` for any required custom fields.
    Never invent a value for a required field the user hasn't confirmed.
-4. Check `.github/ISSUE_TEMPLATE/` via `get_file_contents`. When a template
+5. Check `.github/ISSUE_TEMPLATE/` via `get_file_contents`. When a template
    matches the chosen type, mirror its structure instead of defaulting to
    the generic template below; note the deviation in the draft summary. When
    the target repository has no `.github/ISSUE_TEMPLATE/`, check the
    organization's special `owner/.github` repository at the same path — this
    is the community-health-files default GitHub itself falls back to.
-5. **Convention scan (basic, summarized).** Before drafting, take a quick,
+6. **Convention scan (basic, summarized).** Before drafting, take a quick,
    bounded look at what standards already exist, so the issue references
    them instead of inventing new convention:
    - `.github/pull_request_template.md` — the expected shape of the PR that
@@ -108,8 +114,12 @@ investigation.
    - `CONTRIBUTING.md` / `.github/CONTRIBUTING.md` — documented commit
      convention (e.g. Conventional Commits) and branch naming, if any.
    - Any architecture-decision folder (`docs/adr/`, `docs/rfcs/`, `adr/`,
-     `decisions/`, etc.) — confirm it exists and list recent titles only;
-     do not read every document in full.
+     `decisions/`, etc.) — list recent titles only, except: read in full any
+     ADR whose title concerns issue taxonomy, work-item types, or project/
+     board conventions (status flow, backlog automation, label policy). Those
+     decide how *this* issue must be typed, labelled (or not), and where it
+     is expected to end up — skimming them produces a draft the repository's
+     own rules already contradict.
    - Repeat the same checks against `owner/.github` when the target
      repository has no equivalent file of its own.
    This is not a gated phase and never blocks the flow — it is context to
@@ -117,14 +127,14 @@ investigation.
    issues to find a description convention. Carry forward only what is
    found and relevant (e.g. "commits follow Conventional Commits", "ADR-012
    covers X, related to this scope") into the draft summary in phase 5.
-6. When there are no native issue types, learn the repository's real label
+7. When there are no native issue types, learn the repository's real label
    vocabulary via `search_issues` (`repo:owner/repo is:issue`) and validate
    a candidate label with `get_label` before applying it. Never invent a
    label that doesn't exist in the repository.
-7. Validate only the operation that will occur: `create` for a new issue or
+8. Validate only the operation that will occur: `create` for a new issue or
    `update` for the supplied issue. Do not require update permission to
    create, nor create permission to edit.
-8. If a required field has no user-confirmed value, ask one question. Never
+9. If a required field has no user-confirmed value, ask one question. Never
    invent a milestone, assignee, priority, or custom field value.
 
 If the required operation is unavailable, offer local fallback only for that
@@ -156,6 +166,15 @@ references, and `path:line` references literal. Apply the Backlog standard:
 the draft must make the **why**, **who**, **what outcome**, **scope**, and
 **success criteria** scannable before technical detail.
 
+Before presenting the draft, check the title alone, in isolation from the
+body: does every word earn its place? Cut qualifiers the body, the repository
+name, or the surrounding context already carry — a parenthetical repeating
+the target repo/component, a version or status tag nobody asked for, a
+restatement of the issue type or of "backlog"/"feature" when the type field
+already says so. A title is read on its own in every list, board, and
+notification it appears in; it has to carry the outcome once, not the outcome
+plus a footnote on itself.
+
 Present a concise draft summary: operation, repository, issue type or
 labels, required fields, title, any relevant convention found during the
 convention scan in phase 3, and any unresolved risk. Ask for one final
@@ -185,6 +204,17 @@ Read back the destination with `issue_read` (`get`) and verify the title,
 type/labels, and body were saved. If the service rejects content, report the
 specific failure and ask before any corrective write.
 
+A GitHub Project (Projects v2) board is a separate object from the issue.
+Adding an item to it is a distinct GraphQL mutation that `issue_write` and
+`issue_read` never call and that this skill's toolset does not expose —
+publishing an issue never places it on a board, no matter what a convention
+doc says about "new issues start in Backlog." That kind of automation sets
+the *status field* of an item already on the board; it does not add issues to
+it. Never report or imply board/backlog placement as done. If the
+repository's process depends on the issue being on a project, say so
+explicitly and give the exact manual step (open the issue → **Projects**
+panel in the sidebar → select the project) instead of assuming it happened.
+
 ## Boundaries
 
 - Keep discovery separate from `$github:review`: discovery defines one
@@ -192,6 +222,9 @@ specific failure and ask before any corrective write.
 - Every claim must be evidenced or labelled as a suggestion/question.
 - Never invent a label, issue type, assignee, milestone, or custom field —
   only use what was confirmed or already exists in the repository.
+- Never claim or assume Project (Projects v2) board placement — creating or
+  updating an issue does not add it to a board; that is a separate API this
+  skill cannot call.
 
 ## Completion
 
