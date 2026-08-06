@@ -204,16 +204,40 @@ Read back the destination with `issue_read` (`get`) and verify the title,
 type/labels, and body were saved. If the service rejects content, report the
 specific failure and ask before any corrective write.
 
+### Project board placement
+
 A GitHub Project (Projects v2) board is a separate object from the issue.
 Adding an item to it is a distinct GraphQL mutation that `issue_write` and
-`issue_read` never call and that this skill's toolset does not expose —
-publishing an issue never places it on a board, no matter what a convention
-doc says about "new issues start in Backlog." That kind of automation sets
-the *status field* of an item already on the board; it does not add issues to
-it. Never report or imply board/backlog placement as done. If the
-repository's process depends on the issue being on a project, say so
-explicitly and give the exact manual step (open the issue → **Projects**
-panel in the sidebar → select the project) instead of assuming it happened.
+`issue_read` never call — publishing an issue never places it on a board, no
+matter what a convention doc says about "new issues start in Backlog." That
+kind of automation sets the *status field* of an item already on the board;
+it does not add issues to it. The same applies to a `projects:` key in an
+issue form: it only takes effect when a human opens the issue through the
+GitHub form UI, never on an API-created issue.
+
+The MCP cannot do this, but the `gh` CLI can. After the issue is verified,
+and only when the repository's convention expects issues to land on a board:
+
+1. Confirm `gh` is authenticated and carries the `project` scope —
+   `gh auth status`. Without that scope every project call fails; treat it as
+   unavailable rather than retrying.
+2. Find the board: `gh project list --owner <owner> --format json`. If more
+   than one project exists, ask which — never guess.
+3. Add the issue: `gh project item-add <number> --owner <owner> --url <issue-url>`.
+4. Verify placement by reading the item back (`gh project item-list <number>
+   --owner <owner> --format json`) and report the resulting `status`. Do not
+   assume a board automation fired; confirm the field value it produced.
+
+Never set `Priority`, `Effort`, or any other classification field on your own
+initiative. Those are refinement decisions; state that they remain unset and
+leave them to the user unless a value was explicitly confirmed. Note also
+that organization-level Issue Fields are not project fields — `gh project
+item-edit` targets project fields, so do not claim it sets an org Issue Field
+without having verified that it did.
+
+If `gh` is unavailable, unauthenticated, or lacks the scope, do not report
+placement as done. Say so plainly and give the manual step instead: open the
+issue → **Projects** panel in the sidebar → select the project.
 
 ## Boundaries
 
@@ -223,9 +247,12 @@ panel in the sidebar → select the project) instead of assuming it happened.
 - Never invent a label, issue type, assignee, milestone, or custom field —
   only use what was confirmed or already exists in the repository.
 - Never claim or assume Project (Projects v2) board placement — creating or
-  updating an issue does not add it to a board; that is a separate API this
-  skill cannot call.
+  updating an issue does not add it to a board. Placement happens only
+  through the explicit `gh` steps above, and only after the item is read
+  back and confirmed.
 
 ## Completion
 
-Respond only with the GitHub issue URL or the accepted local `.txt` path.
+Respond only with the GitHub issue URL or the accepted local `.txt` path —
+plus, when the repository's convention expects a board, one line stating
+whether placement happened and which fields remain unset for refinement.
